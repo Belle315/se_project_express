@@ -7,7 +7,7 @@ router.use("/users", userRouter);
 router.use("/items", clothingItemRouter);
 
 router.use((req, res) => {
-  res.status(404).send({
+  res.status(NOT_FOUND).send({
     message: "Requested resource not found",
   });
 });
