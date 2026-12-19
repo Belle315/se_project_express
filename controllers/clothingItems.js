@@ -1,5 +1,10 @@
 const ClothingItem = require("../models/clothingItem");
-const { BAD_REQUEST, NOT_FOUND, SERVER_ERROR } = require("../utils/errors");
+const {
+  BAD_REQUEST,
+  FORBIDDEN,
+  NOT_FOUND,
+  SERVER_ERROR,
+} = require("../utils/errors");
 
 const getItems = (req, res) => {
   ClothingItem.find({})
@@ -23,8 +28,6 @@ const createItem = (req, res) => {
   })
     .then((item) => res.status(201).send(item))
     .catch((err) => {
-      console.error(err);
-
       if (err.name === "ValidationError") {
         return res.status(BAD_REQUEST).send({
           message: "Invalid clothing item data",
@@ -38,12 +41,18 @@ const createItem = (req, res) => {
 };
 
 const deleteItem = (req, res) => {
-  ClothingItem.findByIdAndDelete(req.params.itemId)
+  ClothingItem.findById(req.params.itemId)
     .orFail()
-    .then((item) => res.send(item))
-    .catch((err) => {
-      console.error(err);
+    .then((item) => {
+      if (item.owner.toString() !== req.user._id) {
+        return res.status(FORBIDDEN).send({
+          message: "You can only delete your own items",
+        });
+      }
 
+      return item.deleteOne().then(() => res.send(item));
+    })
+    .catch((err) => {
       if (err.name === "CastError") {
         return res.status(BAD_REQUEST).send({
           message: "Invalid item ID",
@@ -71,8 +80,6 @@ const likeItem = (req, res) => {
     .orFail()
     .then((item) => res.send(item))
     .catch((err) => {
-      console.error(err);
-
       if (err.name === "CastError") {
         return res.status(BAD_REQUEST).send({
           message: "Invalid item ID",
@@ -100,8 +107,6 @@ const dislikeItem = (req, res) => {
     .orFail()
     .then((item) => res.send(item))
     .catch((err) => {
-      console.error(err);
-
       if (err.name === "CastError") {
         return res.status(BAD_REQUEST).send({
           message: "Invalid item ID",
